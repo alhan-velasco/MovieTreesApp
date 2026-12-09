@@ -16,8 +16,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.parseColor("#14181C")),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.parseColor("#1F242A"))
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.parseColor("#121518")),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.parseColor("#121518"))
         )
 
         // ViewModelProvider conserva el mismo MovieViewModel al rotar / cambiar tema,

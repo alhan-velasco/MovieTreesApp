@@ -22,8 +22,10 @@ private val CineBenchColorScheme = darkColorScheme(
     surfaceVariant = CineSurfaceElevated,
     onSurfaceVariant = CineTextSecondary,
     surfaceContainerLow = CineSurface,
-    surfaceContainer = CineSurfaceElevated,
+    surfaceContainer = CineSurface,
+    surfaceContainerHigh = CineSurfaceElevated,
     outline = CineBorder,
+    outlineVariant = CineBorder,
     error = CineRed,
     onError = CineTextPrimary
 )

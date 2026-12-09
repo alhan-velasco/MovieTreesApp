@@ -15,6 +15,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -26,150 +29,131 @@ import com.alhan.movietreesapp.ui.theme.*
 import java.util.Locale
 import kotlin.math.absoluteValue
 
-private fun genreGradient(movie: Movie): List<Color> {
-    val base = when (movie.primaryGenre) {
-        "Horror", "Crime" -> listOf(Color(0xFF4A0E1B), Color(0xFF1A0B12), Color(0xFF0E1116))
-        "Sci-Fi", "Mystery" -> listOf(Color(0xFF0D2B45), Color(0xFF161D36), Color(0xFF0C1017))
-        "Action", "Adventure" -> listOf(Color(0xFF54280B), Color(0xFF281711), Color(0xFF111418))
-        "Animation", "Fantasy" -> listOf(Color(0xFF3E185C), Color(0xFF1D1B3F), Color(0xFF111418))
-        "Comedy", "Family" -> listOf(Color(0xFF14453D), Color(0xFF182B36), Color(0xFF10151B))
-        "Romance", "Music" -> listOf(Color(0xFF5E1B3A), Color(0xFF26142A), Color(0xFF12141A))
-        "Thriller" -> listOf(Color(0xFF0B3B2E), Color(0xFF13222A), Color(0xFF0D1116))
-        else -> listOf(Color(0xFF233240), Color(0xFF17202A), Color(0xFF101418))
-    }
-    // Subtle deterministic shift per movie ID so adjacent posters feel distinct
-    val variant = (movie.id.absoluteValue % 3L).toInt()
-    return when (variant) {
-        0 -> base
-        1 -> listOf(base[0].copy(alpha = 0.95f), base[1], CineSurface)
-        else -> listOf(base[1], base[0], base[2])
-    }
+/** Tono de fondo por género: oscuro y desaturado, para que el título sea el protagonista. */
+private fun genreTint(genre: String): Color = when (genre) {
+    "Horror", "Crime" -> Color(0xFF3A1820)
+    "Sci-Fi", "Mystery" -> Color(0xFF14273A)
+    "Action", "Adventure" -> Color(0xFF3A2614)
+    "Animation", "Fantasy" -> Color(0xFF2C1F45)
+    "Comedy", "Family" -> Color(0xFF16332F)
+    "Romance", "Music" -> Color(0xFF3A1A2C)
+    "Thriller" -> Color(0xFF14302A)
+    else -> Color(0xFF1E2833)
 }
 
-private fun genreAccentColor(movie: Movie): Color = when (movie.primaryGenre) {
+private fun genreGlow(genre: String): Color = when (genre) {
     "Horror", "Crime" -> CineRed
     "Sci-Fi", "Mystery" -> CineBlue
     "Action", "Adventure" -> CineOrange
     "Animation", "Fantasy" -> CinePurple
-    "Thriller" -> CineGreen
     else -> CineGreen
 }
 
 /**
- * Letterboxd-style 2:3 movie poster card.
- * Uses cinematic typographic gradient posters generated offline from each movie's genre,
- * release year, and ID (or shows a URL badge if an optional external poster URL is provided).
+ * Póster 2:3 tipográfico (no hay imágenes reales): degradado suave por género, un halo
+ * tenue y un velo inferior para leer título, año y rating.
  */
 @Composable
 fun MoviePosterCard(
     movie: Movie,
     modifier: Modifier = Modifier,
-    width: Dp? = 112.dp,
+    width: Dp? = 120.dp,
     compact: Boolean = false,
     badgeText: String? = null,
+    showTitle: Boolean = true,
+    showMeta: Boolean = true,
     onClick: (() -> Unit)? = null
 ) {
-    val gradient = genreGradient(movie)
-    val accent = genreAccentColor(movie)
-    val shape = RoundedCornerShape(6.dp)
+    val shape = RoundedCornerShape(if (compact) 10.dp else 12.dp)
+    val tint = genreTint(movie.primaryGenre)
+    val glow = genreGlow(movie.primaryGenre)
+    val seed = (movie.id.absoluteValue % 100).toFloat() / 100f
     val sizedModifier = if (width != null) modifier.width(width) else modifier.fillMaxWidth()
+    val rating = String.format(Locale.US, "%.1f", movie.starRating)
 
     Box(
         modifier = sizedModifier
             .aspectRatio(2f / 3f)
             .clip(shape)
-            .background(Brush.linearGradient(gradient))
-            .border(1.dp, CineBorder.copy(alpha = 0.7f), shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-    ) {
-        // Subtle geometric cinema backdrop rings
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val seed = (movie.id.absoluteValue % 100).toFloat() / 100f
-            drawCircle(
-                color = accent.copy(alpha = 0.14f),
-                radius = size.minDimension * (0.42f + seed * 0.18f),
-                center = Offset(size.width * (0.75f - seed * 0.25f), size.height * 0.28f)
+            .background(Brush.verticalGradient(listOf(tint, CineSurface)))
+            .border(1.dp, Color.White.copy(alpha = 0.06f), shape)
+            .then(
+                if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
             )
-            drawLine(
-                color = Color.White.copy(alpha = 0.09f),
-                start = Offset(0f, size.height * 0.68f),
-                end = Offset(size.width, size.height * 0.68f),
-                strokeWidth = 1.2f
+            .semantics { contentDescription = "${movie.title}, ${movie.releaseYear}, $rating estrellas" }
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(glow.copy(alpha = 0.22f), Color.Transparent),
+                    center = Offset(size.width * (0.3f + seed * 0.5f), size.height * 0.25f),
+                    radius = size.width * 0.9f
+                ),
+                radius = size.width * 0.9f,
+                center = Offset(size.width * (0.3f + seed * 0.5f), size.height * 0.25f)
             )
         }
 
-        // Bottom readability scrim
         Box(
-            modifier = Modifier
+            Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.0f to Color.Transparent,
-                        0.55f to Color.Black.copy(alpha = 0.2f),
-                        1.0f to Color.Black.copy(alpha = 0.85f)
+                        0.45f to Color.Transparent,
+                        1.0f to Color.Black.copy(alpha = 0.75f)
                     )
                 )
         )
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(if (compact) 7.dp else 9.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            // Top micro-tag: Genre or custom badge
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(Color.Black.copy(alpha = 0.45f))
-                        .padding(horizontal = 5.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = (badgeText ?: movie.primaryGenre).uppercase(),
-                        fontSize = if (compact) 7.sp else 8.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        color = accent,
-                        maxLines = 1
-                    )
-                }
-            }
+        if (badgeText != null) {
+            Text(
+                text = badgeText.uppercase(Locale.getDefault()),
+                fontSize = 8.sp,
+                letterSpacing = 0.8.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = CineTextPrimary,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(8.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.Black.copy(alpha = 0.35f))
+                    .padding(horizontal = 7.dp, vertical = 3.dp)
+            )
+        }
 
-            // Title + bottom year / rating strip
-            Column {
+        if (showTitle) Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(if (compact) 9.dp else 11.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = movie.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontSize = if (compact) 12.sp else 13.sp,
+                lineHeight = if (compact) 15.sp else 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = CineTextPrimary,
+                maxLines = if (compact) 2 else 3,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (showMeta) Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 Text(
-                    text = movie.title,
-                    fontSize = if (compact) 11.sp else 12.sp,
-                    lineHeight = if (compact) 13.sp else 15.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = CineTextPrimary,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
+                    text = if (movie.releaseYear > 0) "${movie.releaseYear}" else "—",
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = CineTextSecondary
                 )
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (movie.releaseYear > 0) "${movie.releaseYear}" else "N/A",
-                        fontSize = if (compact) 9.sp else 10.sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = CineTextSecondary
-                    )
-                    Text(
-                        text = "★ ${String.format(Locale.US, "%.1f", movie.starRating)}",
-                        fontSize = if (compact) 9.sp else 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = CineGreen
-                    )
-                }
+                Text(
+                    text = "★ $rating",
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = CineGreen
+                )
             }
         }
     }
