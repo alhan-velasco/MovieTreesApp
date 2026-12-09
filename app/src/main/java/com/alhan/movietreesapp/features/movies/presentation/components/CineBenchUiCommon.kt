@@ -26,23 +26,34 @@ import com.alhan.movietreesapp.features.movies.domain.engine.EngineSearchMetric
 import com.alhan.movietreesapp.ui.theme.*
 import java.util.Locale
 
+/**
+ * Color de identidad de cada motor, fijo y en el orden de [EngineId] (nunca por ranking).
+ * Paleta categórica validada sobre CineSurface (#1F242A): banda de luminosidad, croma,
+ * separación para daltonismo (ΔE ≥ 10 entre vecinos) y contraste ≥ 3:1.
+ * Antes BST (#4ADE80) y Hash Propio (#00E054) eran prácticamente el mismo verde.
+ */
 fun engineColor(engineId: EngineId): Color = when (engineId) {
-    EngineId.CUSTOM_HASH -> CineGreen
-    EngineId.NATIVE_HASH -> CineBlue
-    EngineId.BST_ORDERED -> Color(0xFF4ADE80)
-    EngineId.TREE_STACK -> CineOrange
-    EngineId.TREE_QUEUE -> CinePurple
-    EngineId.RAW_LIST -> CineRed
+    EngineId.CUSTOM_HASH -> Color(0xFF338CED)  // azul
+    EngineId.NATIVE_HASH -> Color(0xFFE76624)  // naranja
+    EngineId.BST_ORDERED -> Color(0xFF00A888)  // aqua
+    EngineId.AVL_BALANCED -> Color(0xFFD28E05) // amarillo
+    EngineId.TREE_STACK -> Color(0xFFE24D8B)   // magenta
+    EngineId.TREE_QUEUE -> Color(0xFF0AAC23)   // verde
+    EngineId.RAW_LIST -> Color(0xFF9887EF)     // violeta
 }
 
 fun engineShortTag(engineId: EngineId): String = when (engineId) {
     EngineId.CUSTOM_HASH -> "Hash Propio"
     EngineId.NATIVE_HASH -> "HashMap"
     EngineId.BST_ORDERED -> "BST"
+    EngineId.AVL_BALANCED -> "AVL"
     EngineId.TREE_STACK -> "Árbol Pila"
     EngineId.TREE_QUEUE -> "Árbol Cola"
     EngineId.RAW_LIST -> "Lista"
 }
+
+/** "12 p", o "n/d" para motores de caja negra cuyos pasos no son observables. */
+fun formatSteps(steps: Int, measured: Boolean): String = if (measured) "$steps p" else "n/d"
 
 fun formatDurationNs(ns: Long): String {
     return when {
@@ -165,25 +176,35 @@ fun TelemetrySearchBars(
     modifier: Modifier = Modifier
 ) {
     if (metrics.isEmpty()) return
-    val maxSteps = metrics.maxOf { it.steps }.coerceAtLeast(1)
+    val maxSteps = metrics.filter { it.stepsMeasured }.maxOfOrNull { it.steps }?.coerceAtLeast(1) ?: 1
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         metrics.forEachIndexed { index, metric ->
-            val color = engineColor(metric.engineId)
             val prefix = if (index == 0) "⚡ " else ""
             TelemetryBarRow(
                 label = "$prefix${metric.displayName}",
                 bigO = metric.bigOLabel,
-                steps = metric.steps,
+                stepsText = formatSteps(metric.steps, metric.stepsMeasured),
                 timeText = formatDurationNs(metric.timeNs),
-                fraction = metric.steps.toFloat() / maxSteps,
-                color = color
+                fraction = if (metric.stepsMeasured) metric.steps.toFloat() / maxSteps else null,
+                color = engineColor(metric.engineId)
             )
         }
+        BlackBoxFootnote(show = metrics.any { !it.stepsMeasured })
     }
+}
+
+@Composable
+private fun BlackBoxFootnote(show: Boolean) {
+    if (!show) return
+    Text(
+        text = "n/d: HashMap nativo es caja negra (sus colisiones internas no son observables); compáralo solo por tiempo.",
+        style = MaterialTheme.typography.labelSmall,
+        color = CineTextMuted
+    )
 }
 
 @Composable
@@ -192,38 +213,40 @@ fun TelemetryInsertBars(
     modifier: Modifier = Modifier
 ) {
     if (metrics.isEmpty()) return
-    val maxSteps = metrics.maxOf { it.steps }.coerceAtLeast(1)
+    val maxSteps = metrics.filter { it.stepsMeasured }.maxOfOrNull { it.steps }?.coerceAtLeast(1) ?: 1
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         metrics.forEach { metric ->
-            val color = engineColor(metric.engineId)
-            val rehashTag = if (metric.rehashed) " · REHASH!" else ""
+            // El rehash se reporta aparte: no infla los pasos de la inserción.
+            val rehashTag = if (metric.rehashed) " · REHASH (+${metric.rehashSteps} reubicados)" else ""
             TelemetryBarRow(
                 label = "${metric.displayName}$rehashTag",
                 bigO = metric.bigOLabel,
-                steps = metric.steps,
+                stepsText = formatSteps(metric.steps, metric.stepsMeasured),
                 timeText = formatDurationNs(metric.timeNs),
-                fraction = metric.steps.toFloat() / maxSteps,
-                color = if (metric.rehashed) CineOrange else color
+                fraction = if (metric.stepsMeasured) metric.steps.toFloat() / maxSteps else null,
+                color = engineColor(metric.engineId)
             )
         }
+        BlackBoxFootnote(show = metrics.any { !it.stepsMeasured })
     }
 }
 
+/** [fraction] null = pasos no observables: se dibuja solo el riel, sin barra. */
 @Composable
 private fun TelemetryBarRow(
     label: String,
     bigO: String,
-    steps: Int,
+    stepsText: String,
     timeText: String,
-    fraction: Float,
+    fraction: Float?,
     color: Color
 ) {
     val animated by animateFloatAsState(
-        targetValue = fraction.coerceIn(0.03f, 1f),
+        targetValue = fraction?.coerceIn(0.03f, 1f) ?: 0f,
         label = "telemetry_bar"
     )
     Column {
@@ -243,11 +266,11 @@ private fun TelemetryBarRow(
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "$steps p · $timeText",
+                text = "$stepsText · $timeText",
                 style = MaterialTheme.typography.labelSmall,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
-                color = color
+                color = CineTextPrimary
             )
         }
         Spacer(Modifier.height(4.dp))

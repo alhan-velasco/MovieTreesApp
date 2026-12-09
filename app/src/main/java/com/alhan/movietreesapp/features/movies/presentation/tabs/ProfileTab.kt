@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alhan.movietreesapp.features.movies.domain.model.Movie
 import com.alhan.movietreesapp.features.movies.presentation.components.*
-import com.alhan.movietreesapp.features.movies.presentation.state.DiaryEntry
+import com.alhan.movietreesapp.features.movies.domain.library.DiaryEntry
 import com.alhan.movietreesapp.features.movies.presentation.state.MovieUiState
 import com.alhan.movietreesapp.ui.theme.*
 import java.util.Locale

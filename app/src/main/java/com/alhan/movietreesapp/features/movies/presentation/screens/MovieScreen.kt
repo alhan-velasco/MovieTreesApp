@@ -82,6 +82,7 @@ fun MovieScreen(viewModel: MovieViewModel) {
                 CineTab.LAB -> LabTab(
                     state = state,
                     onRunBatch1000 = viewModel::runBatch1000,
+                    onRunScaling = viewModel::runScalingBenchmark,
                     onReloadDataset = viewModel::loadDataset
                 )
 

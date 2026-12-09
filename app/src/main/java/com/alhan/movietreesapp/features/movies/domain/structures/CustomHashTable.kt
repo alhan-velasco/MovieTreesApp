@@ -18,10 +18,17 @@ class CustomHashTable(
         var next: HashNode? = null
     )
 
+    /**
+     * [steps]: eslabones visitados para colocar la llave.
+     * [rehashSteps]: nodos reubicados por un rehash previo a la inserción (0 si no hubo).
+     * Se reportan por separado: el rehash es coste amortizado, no parte de la búsqueda del hueco.
+     */
     data class PutResult(
         val steps: Int,
-        val rehashed: Boolean
-    )
+        val rehashSteps: Int
+    ) {
+        val rehashed: Boolean get() = rehashSteps > 0
+    }
 
     private var buckets: Array<HashNode?> = arrayOfNulls(initialCapacity.coerceAtLeast(8))
     var size: Int = 0
@@ -30,7 +37,7 @@ class CustomHashTable(
         private set
     var rehashCount: Int = 0
         private set
-    var lastInsertRehashed: Boolean = false
+    var lastInsertRehashSteps: Int = 0
         private set
 
     val capacity: Int
@@ -45,28 +52,26 @@ class CustomHashTable(
 
     fun put(movie: Movie): PutResult {
         val key = movie.titleKey
-        var rehashed = false
-        var steps = 0
+        var rehashSteps = 0
 
         if ((size + 1).toDouble() / buckets.size > maxLoadFactor) {
-            steps += rehash()
-            rehashed = true
+            rehashSteps = rehash()
         }
 
         val index = bucketIndex(key, buckets.size)
         var current = buckets[index]
+        var steps = 1
         if (current == null) {
             buckets[index] = HashNode(key, movie)
             size++
-            steps += 1
         } else {
-            // Bucket already occupied -> collision on new key insertion
-            var foundExisting = false
+            // Bucket ocupado: recorrer la cadena; si la llave existe se reemplaza,
+            // si no, se encadena al final y cuenta como colisión.
+            steps = 0
             while (current != null) {
                 steps++
                 if (current.key == key) {
                     current.movie = movie
-                    foundExisting = true
                     break
                 }
                 if (current.next == null) {
@@ -77,11 +82,10 @@ class CustomHashTable(
                 }
                 current = current.next
             }
-            if (!foundExisting && steps == 0) steps = 1
         }
 
-        lastInsertRehashed = rehashed
-        return PutResult(steps = steps, rehashed = rehashed)
+        lastInsertRehashSteps = rehashSteps
+        return PutResult(steps = steps, rehashSteps = rehashSteps)
     }
 
     fun get(title: String): Pair<Movie?, Int> {
@@ -185,7 +189,7 @@ class CustomHashTable(
         size = 0
         totalCollisions = 0
         rehashCount = 0
-        lastInsertRehashed = false
+        lastInsertRehashSteps = 0
     }
 
     private fun bucketIndex(key: String, tableCapacity: Int): Int {

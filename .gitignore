@@ -10,6 +10,8 @@
 .DS_Store
 /build
 /captures
+# Copias locales de builds antiguos (el build real va a %TEMP%/MovieTreesAppBuild)
+/app/build_viejo/
 .externalNativeBuild
 .cxx
 local.properties

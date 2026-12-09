@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import com.alhan.movietreesapp.core.di.AppContainer
 import com.alhan.movietreesapp.features.movies.presentation.screens.MovieScreen
 import com.alhan.movietreesapp.features.movies.presentation.viewmodel.MovieViewModel
@@ -18,16 +20,29 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.parseColor("#1F242A"))
         )
 
-        val appContainer = AppContainer(applicationContext)
-        val viewModel = MovieViewModel(
-            repository = appContainer.movieRepository,
-            benchmarkEngine = appContainer.benchmarkEngine
-        )
+        // ViewModelProvider conserva el mismo MovieViewModel al rotar / cambiar tema,
+        // evitando volver a parsear el CSV y reconstruir los motores cada vez.
+        val viewModel = ViewModelProvider(this, MovieViewModelFactory(applicationContext))[MovieViewModel::class.java]
 
         setContent {
             MovieTreesAppTheme {
                 MovieScreen(viewModel = viewModel)
             }
         }
+    }
+}
+
+private class MovieViewModelFactory(
+    private val appContext: android.content.Context
+) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        val appContainer = AppContainer(appContext)
+        return MovieViewModel(
+            repository = appContainer.movieRepository,
+            benchmarkEngine = appContainer.benchmarkEngine,
+            scalingBenchmark = appContainer.scalingBenchmark,
+            libraryStore = appContainer.userLibraryStore
+        ) as T
     }
 }

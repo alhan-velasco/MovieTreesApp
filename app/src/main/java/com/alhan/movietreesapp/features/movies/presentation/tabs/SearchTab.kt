@@ -73,7 +73,7 @@ fun SearchTab(
                 OutlinedTextField(
                     value = state.searchQuery,
                     onValueChange = onQueryChange,
-                    placeholder = { Text("Buscar título exacto en 6 motores...") },
+                    placeholder = { Text("Buscar título exacto en ${state.engineCount} motores...") },
                     leadingIcon = {
                         Icon(
                             imageVector = CineIcons.Search,
@@ -107,7 +107,7 @@ fun SearchTab(
                         ),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Buscar en 6 motores", fontWeight = FontWeight.Bold)
+                        Text("Buscar en ${state.engineCount} motores", fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(
                         onClick = { onDeleteMovie(state.searchQuery) },

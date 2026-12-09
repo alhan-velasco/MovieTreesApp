@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
@@ -65,7 +66,7 @@ fun FilmsTab(
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = "${state.totalLoaded} films · 6 motores",
+                            text = "${state.totalLoaded} films · ${state.engineCount} motores",
                             style = MaterialTheme.typography.labelSmall,
                             fontFamily = FontFamily.Monospace,
                             color = CineGreen
@@ -111,7 +112,7 @@ fun FilmsTab(
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(state.inOrderMovies, key = { "inorder_${it.id}" }) { movie ->
+                itemsIndexed(state.inOrderMovies, key = { index, m -> "inorder_${index}_${m.id}" }) { _, movie ->
                     MoviePosterCard(
                         movie = movie,
                         badgeText = "BST A-Z",
@@ -222,7 +223,7 @@ fun FilmsTab(
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        items(sortRes.sortedMovies.take(25), key = { "sorted_${it.id}" }) { movie ->
+                        itemsIndexed(sortRes.sortedMovies.take(25), key = { index, m -> "sorted_${index}_${m.id}" }) { _, movie ->
                             MoviePosterCard(
                                 movie = movie,
                                 width = 98.dp,
@@ -249,7 +250,7 @@ fun FilmsTab(
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(state.topPopularMovies, key = { "pop_${it.id}" }) { movie ->
+                itemsIndexed(state.topPopularMovies, key = { index, m -> "pop_${index}_${m.id}" }) { _, movie ->
                     MoviePosterCard(
                         movie = movie,
                         onClick = { onMovieClick(movie) }
@@ -272,7 +273,7 @@ fun FilmsTab(
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(state.recentMovies, key = { "recent_${it.id}" }) { movie ->
+                itemsIndexed(state.recentMovies, key = { index, m -> "recent_${index}_${m.id}" }) { _, movie ->
                     MoviePosterCard(
                         movie = movie,
                         onClick = { onMovieClick(movie) }

@@ -38,10 +38,14 @@ object MovieSorter {
         )
     }
 
+    /**
+     * Órdenes totales (desempate final por id): QuickSort no es estable, así que sin un
+     * desempate completo los tres algoritmos podrían devolver órdenes distintos ante empates.
+     */
     private fun comparatorFor(criterion: SortCriterion): Comparator<Movie> = when (criterion) {
-        SortCriterion.POPULARITY -> compareByDescending<Movie> { it.popularity }.thenBy { it.titleKey }
-        SortCriterion.RATING -> compareByDescending<Movie> { it.voteAverage }.thenByDescending { it.voteCount }
-        SortCriterion.YEAR -> compareByDescending<Movie> { it.releaseDate }.thenByDescending { it.popularity }
+        SortCriterion.POPULARITY -> compareByDescending<Movie> { it.popularity }.thenBy { it.titleKey }.thenBy { it.id }
+        SortCriterion.RATING -> compareByDescending<Movie> { it.voteAverage }.thenByDescending { it.voteCount }.thenBy { it.id }
+        SortCriterion.YEAR -> compareByDescending<Movie> { it.releaseDate }.thenByDescending { it.popularity }.thenBy { it.id }
         SortCriterion.TITLE -> compareBy<Movie> { it.titleKey }.thenBy { it.id }
     }
 

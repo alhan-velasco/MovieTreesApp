@@ -2,14 +2,18 @@ package com.alhan.movietreesapp.features.movies.presentation.state
 
 import com.alhan.movietreesapp.features.movies.domain.engine.BatchEngineSummary
 import com.alhan.movietreesapp.features.movies.domain.engine.EngineBuildMetric
+import com.alhan.movietreesapp.features.movies.domain.engine.EngineId
 import com.alhan.movietreesapp.features.movies.domain.engine.EngineInsertMetric
 import com.alhan.movietreesapp.features.movies.domain.engine.EngineSearchMetric
 import com.alhan.movietreesapp.features.movies.domain.engine.EngineStats
 import com.alhan.movietreesapp.features.movies.domain.engine.HashTableTelemetry
+import com.alhan.movietreesapp.features.movies.domain.engine.ScalingResult
+import com.alhan.movietreesapp.features.movies.domain.library.DiaryEntry
 import com.alhan.movietreesapp.features.movies.domain.model.Movie
 import com.alhan.movietreesapp.features.movies.domain.model.SortAlgorithm
 import com.alhan.movietreesapp.features.movies.domain.model.SortCriterion
 import com.alhan.movietreesapp.features.movies.domain.model.SortResult
+import com.alhan.movietreesapp.features.movies.domain.tree.TreeSnapshotNode
 
 enum class CineTab(val label: String) {
     FILMS("Films"),
@@ -25,13 +29,6 @@ enum class SearchFilterMode(val label: String) {
     YEAR("Año")
 }
 
-data class DiaryEntry(
-    val movie: Movie,
-    val userStars: Double,
-    val actionLabel: String,
-    val entryOrder: Int
-)
-
 data class StressTestSummary(
     val insertedCount: Int,
     val totalTimeMs: Double,
@@ -39,7 +36,9 @@ data class StressTestSummary(
     val loadFactorBefore: Double,
     val loadFactorAfter: Double,
     val bstHeightBefore: Int,
-    val bstHeightAfter: Int
+    val bstHeightAfter: Int,
+    val avlHeightBefore: Int,
+    val avlHeightAfter: Int
 )
 
 data class MovieUiState(
@@ -47,7 +46,9 @@ data class MovieUiState(
     val activeTab: CineTab = CineTab.FILMS,
     val isAddFilmModalOpen: Boolean = false,
     val selectedMovieDetail: Movie? = null,
+    val engineCount: Int = 0,
     val totalLoaded: Int = 0,
+    val duplicatesRemoved: Int = 0,
     val bstHeight: Int = 0,
     val theoreticalLog2N: Double = 0.0,
     val csvLoadTimeMs: Double = 0.0,
@@ -65,7 +66,7 @@ data class MovieUiState(
     val lastSortResult: SortResult? = null,
     val isSorting: Boolean = false,
 
-    // Tab 2: Search (6-Engine Concurrent Benchmark + Browse Filters)
+    // Tab 2: Search (benchmark simultáneo + filtros de exploración)
     val searchQuery: String = "UNABOMBER",
     val searchFilterMode: SearchFilterMode = SearchFilterMode.EXACT_TITLE,
     val selectedGenreFilter: String = "Thriller",
@@ -83,11 +84,14 @@ data class MovieUiState(
     val isStressRunning: Boolean = false,
     val stressTestSummary: StressTestSummary? = null,
 
-    // Tab 4: Profe Ali's Lab (Batch 1,000 queries)
+    // Tab 4: Lab (suite batch, crecimiento con N, forma de los árboles)
     val isBatchRunning: Boolean = false,
     val batchSummaries: List<BatchEngineSummary> = emptyList(),
+    val isScalingRunning: Boolean = false,
+    val scalingResult: ScalingResult? = null,
+    val treeSnapshots: Map<EngineId, List<TreeSnapshotNode>> = emptyMap(),
 
-    // Tab 5: Profile (velasco04 - Favorites, FIFO Watchlist, LIFO Diary, Star Distribution)
+    // Tab 5: Profile (Favoritas, Watchlist FIFO, Diario LIFO, distribución de estrellas)
     val favoriteMovies: List<Movie> = emptyList(),
     val watchlistMovies: List<Movie> = emptyList(),
     val diaryEntries: List<DiaryEntry> = emptyList(),

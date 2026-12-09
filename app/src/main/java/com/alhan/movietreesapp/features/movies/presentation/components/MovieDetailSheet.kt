@@ -198,7 +198,7 @@ fun MovieDetailSheet(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     CineSectionHeader(
-                        title = "Telemetría de consulta (6 motores)",
+                        title = "Telemetría de consulta (${matchingMetrics.size} motores)",
                         badge = "${matchingMetrics.first().steps} pasos mín."
                     )
                     TelemetrySearchBars(metrics = matchingMetrics)

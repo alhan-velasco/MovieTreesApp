@@ -12,7 +12,7 @@ class CustomHashTableEngine : SearchEngineStrategy {
     override val id: EngineId = EngineId.CUSTOM_HASH
     override val displayName: String = "Tabla Hash Propia"
     override val searchBigO: String = "O(1) prom."
-    override val insertBigO: String = "O(1) / Rehash"
+    override val insertBigO: String = "O(1) amort."
 
     private val table = CustomHashTable()
 
@@ -24,7 +24,7 @@ class CustomHashTableEngine : SearchEngineStrategy {
 
     override fun insert(movie: Movie): Int = table.put(movie).steps
 
-    override fun didLastInsertRehash(): Boolean = table.lastInsertRehashed
+    override fun lastInsertRehashCost(): Int = table.lastInsertRehashSteps
 
     override fun delete(title: String): Boolean = table.remove(title)
 

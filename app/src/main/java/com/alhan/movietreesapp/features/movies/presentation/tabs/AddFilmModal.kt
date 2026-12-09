@@ -64,7 +64,7 @@ fun AddFilmModal(
                         color = CineTextPrimary
                     )
                     Text(
-                        text = "Inserta en RAM en los 6 motores simultáneamente",
+                        text = "Inserta en RAM en los ${state.engineCount} motores simultáneamente",
                         style = MaterialTheme.typography.bodySmall,
                         color = CineTextSecondary
                     )
@@ -281,10 +281,21 @@ fun AddFilmModal(
                             color = CineTextSecondary
                         )
                         Text(
-                            text = "Altura BST: ${summary.bstHeightBefore} → ${summary.bstHeightAfter}",
+                            text = "Altura BST (sin balancear): ${summary.bstHeightBefore} → ${summary.bstHeightAfter}",
                             style = MaterialTheme.typography.labelSmall,
                             fontFamily = FontFamily.Monospace,
-                            color = CineGreen
+                            color = CineTextSecondary
+                        )
+                        Text(
+                            text = "Altura AVL (balanceado): ${summary.avlHeightBefore} → ${summary.avlHeightAfter}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = CineTextSecondary
+                        )
+                        Text(
+                            text = "Los títulos de estrés llegan en orden: el BST crece como una lista, el AVL rota y se mantiene en ~log₂(N).",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = CineTextMuted
                         )
                     }
                 }
