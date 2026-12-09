@@ -174,19 +174,41 @@ class MovieTree(val mode: TreeMode) {
     }
 
     fun height(): Int {
+        val start = root ?: return 0
         var levels = 0
-        var currentLevel = ArrayList<MovieNode>()
-        root?.let { currentLevel.add(it) }
-        while (currentLevel.isNotEmpty()) {
+        val queue = ArrayDeque<MovieNode>()
+        queue.addLast(start)
+        while (queue.isNotEmpty()) {
+            val levelSize = queue.size
             levels++
-            val next = ArrayList<MovieNode>()
-            for (n in currentLevel) {
-                n.left?.let { next.add(it) }
-                n.right?.let { next.add(it) }
+            for (i in 0 until levelSize) {
+                val node = queue.removeFirst()
+                node.left?.let { queue.addLast(it) }
+                node.right?.let { queue.addLast(it) }
             }
-            currentLevel = next
         }
         return levels
+    }
+
+    /**
+     * Iterative In-Order traversal (Left -> Node -> Right).
+     * When the tree is built in [TreeMode.ORDERED], this returns all titles sorted A-Z
+     * without running any external sorting algorithm.
+     */
+    fun inOrderTraversal(): List<Movie> {
+        val result = ArrayList<Movie>(nodeCount)
+        val stack = ArrayDeque<MovieNode>()
+        var current = root
+        while (current != null || stack.isNotEmpty()) {
+            while (current != null) {
+                stack.addLast(current)
+                current = current.left
+            }
+            val node = stack.removeLast()
+            result.add(node.movie)
+            current = node.right
+        }
+        return result
     }
 
     fun clear() {

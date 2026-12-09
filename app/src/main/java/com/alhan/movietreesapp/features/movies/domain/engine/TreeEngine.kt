@@ -1,0 +1,84 @@
+package com.alhan.movietreesapp.features.movies.domain.engine
+
+import com.alhan.movietreesapp.features.movies.domain.model.Movie
+import com.alhan.movietreesapp.features.movies.domain.model.TreeMode
+import com.alhan.movietreesapp.features.movies.domain.tree.MovieTree
+import java.util.Locale
+import kotlin.math.ln
+
+/**
+ * Strategy adapter around [MovieTree] supporting BST Ordered, Stack (LIFO), and Queue (FIFO) modes.
+ */
+class TreeEngine(private val mode: TreeMode) : SearchEngineStrategy {
+
+    init {
+        require(mode != TreeMode.LIST) { "Use LinearListEngine for RAW_LIST mode." }
+    }
+
+    override val id: EngineId = when (mode) {
+        TreeMode.ORDERED -> EngineId.BST_ORDERED
+        TreeMode.STACK -> EngineId.TREE_STACK
+        TreeMode.QUEUE -> EngineId.TREE_QUEUE
+        TreeMode.LIST -> error("Unreachable")
+    }
+
+    override val displayName: String = when (mode) {
+        TreeMode.ORDERED -> "Árbol BST Ordenado"
+        TreeMode.STACK -> "Árbol Pila (LIFO)"
+        TreeMode.QUEUE -> "Árbol Cola (FIFO)"
+        TreeMode.LIST -> error("Unreachable")
+    }
+
+    override val searchBigO: String = when (mode) {
+        TreeMode.ORDERED -> "O(log N)"
+        TreeMode.STACK, TreeMode.QUEUE -> "O(N) degenerado"
+        TreeMode.LIST -> error("Unreachable")
+    }
+
+    override val insertBigO: String = when (mode) {
+        TreeMode.ORDERED -> "O(log N)"
+        TreeMode.STACK -> "O(1) en raíz"
+        TreeMode.QUEUE -> "O(N) al final"
+        TreeMode.LIST -> error("Unreachable")
+    }
+
+    private var tree: MovieTree = MovieTree(mode)
+
+    override fun build(movies: List<Movie>) {
+        tree = MovieTree(mode)
+        for (movie in movies) {
+            tree.insert(movie)
+        }
+    }
+
+    override fun search(title: String): Pair<Movie?, Int> = tree.searchByTitle(title)
+
+    override fun insert(movie: Movie): Int = tree.insert(movie)
+
+    override fun delete(title: String): Boolean = tree.deleteByTitle(title)
+
+    fun inOrderMovies(): List<Movie> = tree.inOrderTraversal()
+
+    override fun stats(): EngineStats {
+        val n = tree.nodeCount
+        val h = tree.height()
+        val log2N = if (n > 0) ln(n.toDouble()) / ln(2.0) else 0.0
+        val summary = if (mode == TreeMode.ORDERED) {
+            "Altura: $h · log₂(N): ${String.format(Locale.US, "%.1f", log2N)}"
+        } else {
+            "Altura: $h (degenerado lineal)"
+        }
+        return EngineStats(
+            engineId = id,
+            displayName = displayName,
+            itemCount = n,
+            height = h,
+            theoreticalLog2N = log2N,
+            summary = summary
+        )
+    }
+
+    override fun clear() {
+        tree.clear()
+    }
+}

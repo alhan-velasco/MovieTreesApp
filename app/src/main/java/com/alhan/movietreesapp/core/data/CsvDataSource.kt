@@ -15,6 +15,11 @@ class CsvDataSource(private val context: Context) {
             val id = tokens[1].trim().toLongOrNull() ?: continue
             val title = tokens[2].trim()
             if (title.isEmpty()) continue
+            val genreIds = parseGenreIds(tokens[6])
+            val posterUrl = tokens.getOrNull(11)
+                ?.trim()
+                ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+
             movieList.add(
                 Movie(
                     id = id,
@@ -22,11 +27,21 @@ class CsvDataSource(private val context: Context) {
                     popularity = tokens[7].trim().toDoubleOrNull() ?: 0.0,
                     releaseDate = tokens[8].trim(),
                     voteAverage = tokens[9].trim().toDoubleOrNull() ?: 0.0,
-                    voteCount = tokens[10].trim().toIntOrNull() ?: 0
+                    voteCount = tokens[10].trim().toIntOrNull() ?: 0,
+                    overview = tokens[4].trim(),
+                    originalLanguage = tokens[5].trim().ifEmpty { "en" },
+                    genreIds = genreIds,
+                    posterUrl = posterUrl
                 )
             )
         }
         return movieList
+    }
+
+    private fun parseGenreIds(raw: String): List<Int> {
+        val cleaned = raw.trim().removePrefix("[").removeSuffix("]")
+        if (cleaned.isBlank()) return emptyList()
+        return cleaned.split(',').mapNotNull { it.trim().toIntOrNull() }
     }
 
     private fun parseCsv(text: String): List<List<String>> {

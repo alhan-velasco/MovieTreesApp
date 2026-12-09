@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.MovieTreesApp" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.MovieTreesApp" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#14181C</item>
+        <item name="android:statusBarColor">#14181C</item>
+        <item name="android:navigationBarColor">#1F242A</item>
+    </style>
 </resources>
